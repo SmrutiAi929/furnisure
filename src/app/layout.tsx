@@ -4,7 +4,7 @@ import "./lib/envSetup";
 // The polyfill import is removed as we are injecting the script directly.
 
 export const metadata: Metadata = {
-  title: "Pragyaa.ai - SingleInterface Voice Agent",
+  title: "Pragyaa.ai - Furnisure Voice Agent",
   description: "Enterprise AI voice agents with multilingual support - simplified.",
   icons: {
     icon: [
@@ -19,12 +19,12 @@ export const metadata: Metadata = {
       }
     ],
     shortcut: '/favicon.svg',
-    apple: '/pragyaa-logo.svg',
+    apple: '/logo.svg',
     other: [
       {
         rel: 'icon',
         type: 'image/svg+xml',
-        url: '/pragyaa-logo.svg',
+        url: '/logo.svg',
       }
     ]
   },

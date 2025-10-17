@@ -21,23 +21,15 @@ import { useEvent } from "@/app/contexts/EventContext";
 import { useRealtimeSession } from "./hooks/useRealtimeSession";
 import { createModerationGuardrail } from "@/app/agentConfigs/guardrails";
 import { useLanguage } from "@/app/contexts/LanguageContext";
-import { useDataCollection } from "./contexts/DataCollectionContext";
-import { useSalesData } from "./contexts/SalesDataContext";
-import { useConsultationData } from "./contexts/ConsultationDataContext";
+import { useFurnisureData } from "./contexts/FurnisureDataContext";
 
 // Agent configs
 import { allAgentSets, defaultAgentSetKey } from "@/app/agentConfigs";
-import { customerServiceRetailScenario } from "@/app/agentConfigs/customerServiceRetail";
-import { chatSupervisorScenario } from "@/app/agentConfigs/chatSupervisor";
-import { customerServiceRetailCompanyName } from "@/app/agentConfigs/customerServiceRetail";
-import { chatSupervisorCompanyName } from "@/app/agentConfigs/chatSupervisor";
-import { simpleHandoffScenario } from "@/app/agentConfigs/simpleHandoff";
+import { furnisureScenario, furnisureCompanyName } from "@/app/agentConfigs/furnisure";
 
 // Map used by connect logic for scenarios defined via the SDK.
 const sdkScenarioMap: Record<string, RealtimeAgent[]> = {
-  simpleHandoff: simpleHandoffScenario,
-  SingleInterface: customerServiceRetailScenario,
-  chatSupervisor: chatSupervisorScenario,
+  Furnisure: furnisureScenario,
 };
 
 import useAudioDownload from "./hooks/useAudioDownload";
@@ -80,19 +72,11 @@ function App() {
   const [sessionStatus, setSessionStatus] = useState<SessionStatus>("DISCONNECTED");
 
   const { preferredLanguage, setPreferredLanguage } = useLanguage();
-    const { captureDataPoint } = useDataCollection();
   const {
-    captureSalesData,
-    verifySalesData,
-    captureAllSalesData,
-    pushToLMS,
-    downloadSalesData
-  } = useSalesData();
-  const {
-    captureConsultationData,
-    verifyConsultationData,
-    downloadConsultationData
-  } = useConsultationData();
+    captureFurnisureData,
+    verifyFurnisureData,
+    downloadFurnisureData
+  } = useFurnisureData();
 
   // Codec selector – lets you toggle between wide-band Opus (48 kHz)
   // and narrow-band PCMU/PCMA (8 kHz) to hear what the agent sounds like on
@@ -238,34 +222,36 @@ function App() {
           reorderedAgents.unshift(agent);
         }
 
-        const companyName = agentSetKey === 'SingleInterface'
-          ? customerServiceRetailCompanyName
-          : chatSupervisorCompanyName;
+        const companyName = furnisureCompanyName;
         const guardrail = createModerationGuardrail(companyName);
+
+        // Verify context functions are available before connecting
+        console.log('[App] 🔍 Verifying context functions before connection:');
+        console.log('[App] - captureFurnisureData:', typeof captureFurnisureData);
+        console.log('[App] - verifyFurnisureData:', typeof verifyFurnisureData);
+        console.log('[App] - preferredLanguage:', preferredLanguage);
+
+        const contextToPass = {
+          addTranscriptBreadcrumb,
+          preferredLanguage: preferredLanguage,
+          disconnectSession: disconnectFromRealtime,
+          // Furnisure data functions
+          captureFurnisureData,
+          verifyFurnisureData,
+        };
+
+        console.log('[App] 📦 Context keys being passed:', Object.keys(contextToPass));
 
         await connect({
           getEphemeralKey: async () => EPHEMERAL_KEY,
           initialAgents: reorderedAgents,
           audioElement: sdkAudioElement,
           outputGuardrails: [guardrail],
-                  extraContext: {
-          addTranscriptBreadcrumb,
-          preferredLanguage: preferredLanguage,
-          captureDataPoint,
-          disconnectSession: disconnectFromRealtime,
-          // Sales data functions for Spotlight agent
-          captureSalesData,
-          verifySalesData,
-          captureAllSalesData,
-          pushToLMS,
-          downloadSalesData,
-          // Consultation data functions for Car Dealer agent
-          captureConsultationData,
-          verifyConsultationData,
-        },
+          extraContext: contextToPass,
         });
         
-        console.log(`[DEBUG] Connected with language preference: ${preferredLanguage}`);
+        console.log(`[App] ✅ Connected successfully with language preference: ${preferredLanguage}`);
+        console.log(`[App] 🎯 Data capture is now active and ready!`);
       } catch (err) {
         console.error("Error connecting via SDK:", err);
         setSessionStatus("DISCONNECTED");
@@ -566,8 +552,8 @@ function App() {
         >
           <div>
             <Image
-              src="/pragyaa-logo.svg"
-              alt="Pragyaa Logo"
+              src="/logo.svg"
+              alt="Furnisure Logo"
               width={80}
               height={0} // Set height to 0 and allow style to control it
               style={{ height: 'auto' }} // This maintains the aspect ratio
@@ -590,6 +576,7 @@ function App() {
             >
               <option value="English">English</option>
               <option value="Hindi">Hindi</option>
+              <option value="Arabic">Arabic</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-gray-600">
               <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
